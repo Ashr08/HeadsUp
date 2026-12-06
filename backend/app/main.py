@@ -12,11 +12,12 @@ def health():
 
 @app.get("/sounds")
 def sounds():
-    return {"sounds": CLASSES}
+    return {"sounds": CLASSES, "custom": []}
 
 @app.post("/predict")
 async def predict(audio: UploadFile = File(...), session_id: str = "default"):
     probs = predict_window(load_audio_bytes(await audio.read()))
     alert = trackers.setdefault(session_id, AlertTracker()).update(probs)
     top = max(probs, key=probs.get)
-    return {"top": top, "confidence": probs[top], "all": probs, "alert": alert, "model": VERSION} 
+    return {"top": top, "confidence": probs[top], "all": probs, "alert": alert,
+            "custom_match": None, "model": VERSION} 

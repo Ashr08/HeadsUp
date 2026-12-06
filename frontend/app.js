@@ -24,7 +24,6 @@ let customSamples = [];
 let toastTimer;
 const settings = JSON.parse(localStorage.getItem("headsupSettings") || "{}");
 const customNames = new Set();
-//const DEFAULT_THRESHOLDS = {alarm:78, knock:52, car_horn:88, dog_bark:58, glass_breaking:82};
 const DEFAULT_THRESHOLDS = {clock_alarm:78, door_wood_knock:52, car_horn:88, doorbell:58, siren:82};
 
 // Navigation between the four pages shown in the design references.
