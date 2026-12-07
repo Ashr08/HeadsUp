@@ -1,6 +1,7 @@
 # datasets (too big for GitHub)
 data/
 *.wav
+!frontend/assets/*.wav
 *.zip
 
 # python junk

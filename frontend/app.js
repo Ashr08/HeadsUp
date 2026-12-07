@@ -164,7 +164,7 @@ function renderPrediction(result) {
   const pretty = sound.replaceAll("_", " ").replace(/\b\w/g, char => char.toUpperCase());
   $("#alertSoundName").textContent = pretty;
   $("#alertConfidence").textContent = settings.showConfidence === false ? "Sound matched" : `${Math.round(pct)}% confidence`;
-  if (settings.pauseMusic !== false) $("#alertModal").showModal();
+  if (settings.pauseMusic !== false) showAlertAndPauseMusic();
   else showToast(`${pretty} detected · ${Math.round(pct)}%`);
 }
 async function startListening() {
@@ -207,6 +207,45 @@ async function stopListening() {
 }
 $("#listenToggle").addEventListener("click", () => listening ? stopListening() : startListening());
 $("#dismissAlert").addEventListener("click", () => $("#alertModal").close());
+
+// Demo music player. An alert pauses it (when "Pause music" is on in Settings).
+// Closing the pop-up keeps the music paused; "Resume music" closes it and plays again.
+const demoAudio = $("#demoAudio");
+let pausedByAlert = false;
+function updateDemoPlayer() {
+  const playing = !demoAudio.paused;
+  $("#demoPlayIcon").setAttribute("href", playing ? "#i-pause" : "#i-play");
+  $("#demoPlayToggle").setAttribute("aria-label", playing ? "Pause music" : "Play music");
+  $("#demoTrackStatus").textContent = playing ? "Playing" : pausedByAlert ? "Paused by HeadsUp" : "Paused";
+}
+function playDemoMusic() {
+  pausedByAlert = false;
+  demoAudio.play().catch(() => showToast("Could not play the track. Click play again."));
+}
+function showAlertAndPauseMusic() {
+  if (!demoAudio.paused) { pausedByAlert = true; demoAudio.pause(); }
+  $("#resumeAfterAlert").classList.toggle("hidden", !pausedByAlert);
+  const dismiss = $("#dismissAlert");
+  dismiss.textContent = pausedByAlert ? "Keep music paused" : "Got it";
+  dismiss.classList.toggle("button-primary", !pausedByAlert);
+  dismiss.classList.toggle("button-outline", pausedByAlert);
+  if (!$("#alertModal").open) $("#alertModal").showModal();
+}
+$("#demoPlayToggle").addEventListener("click", () => demoAudio.paused ? playDemoMusic() : demoAudio.pause());
+$("#resumeAfterAlert").addEventListener("click", () => { $("#alertModal").close(); playDemoMusic(); });
+$("#demoFile").addEventListener("change", event => {
+  const file = event.target.files[0]; if (!file) return;
+  demoAudio.src = URL.createObjectURL(file);
+  $("#demoTrackName").textContent = file.name.replace(/\.[^.]+$/, "");
+  playDemoMusic();
+});
+demoAudio.addEventListener("play", () => {
+  // Music started again from anywhere (Resume button, the player, AirPods or keyboard media keys): close the alert.
+  pausedByAlert = false;
+  if ($("#alertModal").open) $("#alertModal").close();
+  updateDemoPlayer();
+});
+demoAudio.addEventListener("pause", updateDemoPlayer);
 
 // Microphone selector for Settings.
 async function loadMicrophones() {

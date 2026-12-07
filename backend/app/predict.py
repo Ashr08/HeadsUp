@@ -19,7 +19,7 @@ import librosa
 import numpy as np
 import tensorflow_hub as hub
 
-MODEL_PATH = "backend/models/headsup_model_v1.joblib"   # change if you put it elsewhere
+MODEL_PATH = "backend/models/headsup_model_v2.joblib"   # change if you put it elsewhere
 SAMPLE_RATE = 16000
 
 # Loaded once when the backend starts (YAMNet takes a few seconds to load).
