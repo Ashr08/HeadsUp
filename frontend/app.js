@@ -22,9 +22,15 @@ let teachChunks = [];
 let activeRecordIndex = -1;
 let customSamples = [];
 let toastTimer;
+let playlistDbPromise;
+let playlistTracks = [];
+let currentTrackId = null;
+let currentTrackUrl = null;
+let playlistPausedForAlert = false;
+let playlistCoverUrls = [];
 const settings = JSON.parse(localStorage.getItem("headsupSettings") || "{}");
 const customNames = new Set();
-const DEFAULT_THRESHOLDS = {clock_alarm:78, door_wood_knock:52, car_horn:88, doorbell:58, siren:82};
+const DEFAULT_THRESHOLDS = {alarm:78, knock:52, car_horn:88, dog_bark:58, glass_breaking:82};
 
 // Navigation between the four pages shown in the design references.
 function goTo(page) {
@@ -100,6 +106,162 @@ $("#disconnectMusic").addEventListener("click", () => {
   showToast("Music service disconnected.");
 });
 
+// Local playlist uses the same in-page playback surface as connected music, with
+// IndexedDB keeping uploaded audio available after closing or refreshing the tab.
+const playlistAudio = $("#playlistAudio");
+playlistAudio.volume = Number($("#playlistVolume").value);
+function openPlaylistDb() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("Browser storage is unavailable"));
+  if (!playlistDbPromise) playlistDbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open("headsupPlaylist", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("tracks", {keyPath:"id"});
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return playlistDbPromise;
+}
+async function playlistTransaction(mode, action) {
+  const db = await openPlaylistDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("tracks", mode);
+    const request = action(transaction.objectStore("tracks"));
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+function readId3Text(bytes, start, end, encoding) {
+  const view = bytes.subarray(start, end);
+  try {
+    if (encoding === 1) return new TextDecoder("utf-16").decode(view).replace(/\0+$/g, "").trim();
+    if (encoding === 2) return new TextDecoder("utf-16be").decode(view).replace(/\0+$/g, "").trim();
+    return new TextDecoder(encoding === 3 ? "utf-8" : "iso-8859-1").decode(view).replace(/\0+$/g, "").trim();
+  } catch { return ""; }
+}
+function syncSafeInt(bytes, offset) { return (bytes[offset] << 21) | (bytes[offset+1] << 14) | (bytes[offset+2] << 7) | bytes[offset+3]; }
+async function readMp3Metadata(file) {
+  const bytes = new Uint8Array(await file.slice(0, Math.min(file.size, 4 * 1024 * 1024)).arrayBuffer());
+  const metadata = {title:file.name.replace(/\.mp3$/i,""), artist:"Unknown artist", album:"Unknown album", cover:null, duration:0};
+  if (bytes.length > 10 && String.fromCharCode(...bytes.subarray(0,3)) === "ID3") {
+    const version = bytes[3], tagEnd = Math.min(bytes.length, 10 + syncSafeInt(bytes, 6));
+    for (let offset=10; offset+10<=tagEnd;) {
+      const frameId = String.fromCharCode(...bytes.subarray(offset, offset+4));
+      if (!/^[A-Z0-9]{4}$/.test(frameId)) break;
+      const frameSize = version >= 4 ? syncSafeInt(bytes, offset+4) : new DataView(bytes.buffer, bytes.byteOffset+offset+4, 4).getUint32(0, false);
+      const start=offset+10, end=Math.min(tagEnd,start+frameSize);
+      if (frameSize <= 0 || end <= start) break;
+      if (["TIT2","TPE1","TALB"].includes(frameId)) {
+        const value=readId3Text(bytes,start+1,end,bytes[start]);
+        if(value) metadata[frameId==="TIT2"?"title":frameId==="TPE1"?"artist":"album"]=value;
+      } else if(frameId==="APIC" && end-start>5) {
+        const encoding=bytes[start], mimeEnd=bytes.indexOf(0,start+1);
+        if(mimeEnd>0 && mimeEnd<end) {
+          const imageType=String.fromCharCode(...bytes.subarray(start+1,mimeEnd)) || "image/jpeg";
+          let cursor=mimeEnd+2;
+          if(encoding===1 || encoding===2) { while(cursor+1<end && !(bytes[cursor]===0 && bytes[cursor+1]===0)) cursor+=2; cursor+=2; }
+          else { while(cursor<end && bytes[cursor]!==0) cursor++; cursor++; }
+          if(cursor<end) metadata.cover=new Blob([bytes.slice(cursor,end)],{type:imageType});
+        }
+      }
+      offset=end;
+    }
+  }
+  metadata.duration = await new Promise(resolve => {
+    const url=URL.createObjectURL(file), probe=new Audio();
+    probe.preload="metadata"; probe.onloadedmetadata=()=>{const duration=Number.isFinite(probe.duration)?probe.duration:0;URL.revokeObjectURL(url);resolve(duration);};
+    probe.onerror=()=>{URL.revokeObjectURL(url);resolve(0);}; probe.src=url;
+  });
+  return metadata;
+}
+function formatTime(seconds) { if(!Number.isFinite(seconds)||seconds<0)return "0:00"; return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,"0")}`; }
+function paintDockCover(cover) {
+  const dockCover=$("#dockCover");
+  if(currentCoverUrl) URL.revokeObjectURL(currentCoverUrl);
+  currentCoverUrl=cover?URL.createObjectURL(cover):null;
+  dockCover.innerHTML="";
+  if(currentCoverUrl){const img=document.createElement("img");img.src=currentCoverUrl;img.alt="";dockCover.append(img);}
+  else dockCover.textContent="♫";
+}
+function renderPlaylist() {
+  playlistCoverUrls.forEach(url=>URL.revokeObjectURL(url)); playlistCoverUrls=[];
+  const list = $("#playlistTracks"); list.replaceChildren();
+  if (!playlistTracks.length) { list.innerHTML = '<p class="empty-inline">No tracks yet. Upload an MP3 to get started.</p>'; return; }
+  playlistTracks.forEach(track => {
+    const row = document.createElement("article"); row.className = `playlist-track-row${track.id === currentTrackId ? " current" : ""}`;
+    const cover=document.createElement("div");cover.className="playlist-cover";
+    if(track.cover){const img=document.createElement("img");img.src=URL.createObjectURL(track.cover);playlistCoverUrls.push(img.src);img.alt="";cover.append(img);}else cover.textContent="♫";
+    const info = document.createElement("div"); info.className = "playlist-track-name";
+    const name = document.createElement("strong"); name.textContent = track.name;
+    const details = document.createElement("small"); details.textContent = `${track.artist || "Unknown artist"} · ${track.album || "Unknown album"}`;
+    info.append(name, details);
+    const duration=document.createElement("span");duration.className="playlist-duration";duration.textContent=formatTime(track.duration);
+    const play = document.createElement("button"); play.type = "button"; play.textContent = track.id === currentTrackId && !playlistAudio.paused ? "Pause" : "Play";
+    play.addEventListener("click", () => track.id === currentTrackId && !playlistAudio.paused ? playlistAudio.pause() : playPlaylistTrack(track.id));
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", `Remove ${track.name}`);
+    remove.addEventListener("click", () => removePlaylistTrack(track.id));
+    row.append(cover, info, duration, play, remove); list.append(row);
+  });
+}
+async function loadPlaylist() {
+  try {
+    playlistTracks = await playlistTransaction("readonly", store => store.getAll());
+    for(const track of playlistTracks) if(!track.artist || track.duration===undefined) { const meta=await readMp3Metadata(track.file); Object.assign(track,meta); await playlistTransaction("readwrite",store=>store.put(track)); }
+    playlistTracks.sort((a,b) => a.title.localeCompare(b.title)); renderPlaylist();
+    if(currentTrackId){const active=playlistTracks.find(track=>track.id===currentTrackId);if(active)refreshDock(active);}
+  }
+  catch { $("#playlistStorageNote").textContent = "This browser could not open local music storage."; }
+}
+let currentCoverUrl=null;
+function refreshDock(track) { $("#playlistNowTitle").textContent=track.title;$("#playlistNowArtist").textContent=`${track.artist} · ${track.album}`;$("#playlistDuration").textContent=formatTime(track.duration);paintDockCover(track.cover); }
+async function playPlaylistTrack(id) {
+  try {
+    const track = await playlistTransaction("readonly", store => store.get(id));
+    if (!track) return;
+    if (currentTrackUrl) URL.revokeObjectURL(currentTrackUrl);
+    currentTrackId = id; currentTrackUrl = URL.createObjectURL(track.file); playlistAudio.src = currentTrackUrl;
+    refreshDock(track);
+    await playlistAudio.play(); renderPlaylist();
+  } catch { showToast("Could not play this MP3 in your browser."); }
+}
+async function removePlaylistTrack(id) {
+  try {
+    await playlistTransaction("readwrite", store => store.delete(id));
+    if (currentTrackId === id) { playlistAudio.pause(); playlistAudio.removeAttribute("src"); playlistAudio.load(); currentTrackId = null; if (currentTrackUrl) URL.revokeObjectURL(currentTrackUrl); currentTrackUrl = null; $("#playlistNowTitle").textContent = "Nothing playing"; $("#playlistNowArtist").textContent = "Choose a track from your playlist"; $("#playlistDuration").textContent="0:00";paintDockCover(null); }
+    await loadPlaylist();
+  } catch { showToast("Could not remove this track from local storage."); }
+}
+$("#playlistUpload").addEventListener("change", async event => {
+  const files = [...event.currentTarget.files]; event.currentTarget.value = "";
+  const mp3Files = files.filter(file => file.name.toLowerCase().endsWith(".mp3") || file.type === "audio/mpeg");
+  if (mp3Files.length !== files.length) showToast("Only MP3 files can be added.");
+  if (!mp3Files.length) return;
+  try {
+    for (const file of mp3Files) {
+      const id = `${file.name}:${file.size}:${file.lastModified}:${crypto.randomUUID()}`;
+      const metadata=await readMp3Metadata(file);
+      await playlistTransaction("readwrite", store => store.put({id, name:metadata.title, title:metadata.title, artist:metadata.artist, album:metadata.album, cover:metadata.cover, duration:metadata.duration, size:file.size, file}));
+    }
+    await loadPlaylist(); showToast(`${mp3Files.length} MP3${mp3Files.length === 1 ? "" : "s"} added to your playlist.`);
+  } catch { showToast("Could not save MP3 files. Browser storage may be full."); }
+});
+function syncPlaybackUi(){const playing=!playlistAudio.paused;$("#playlistPlayPause").setAttribute("aria-label",playing?"Pause":"Play");$("#playlistPlayPause use").setAttribute("href",playing?"#i-pause":"#i-play");renderPlaylist();}
+playlistAudio.addEventListener("play", syncPlaybackUi);
+playlistAudio.addEventListener("pause", syncPlaybackUi);
+playlistAudio.addEventListener("timeupdate",()=>{const duration=playlistAudio.duration||0;$("#playlistElapsed").textContent=formatTime(playlistAudio.currentTime);$("#playlistSeek").value=duration?Math.round(playlistAudio.currentTime/duration*1000):0;});
+playlistAudio.addEventListener("loadedmetadata",()=>{$("#playlistDuration").textContent=formatTime(playlistAudio.duration);});
+playlistAudio.addEventListener("ended",()=>playNextTrack());
+$("#playlistPlayPause").addEventListener("click",()=>playlistAudio.paused?playlistAudio.play().catch(()=>showToast("Choose a track to play.")):playlistAudio.pause());
+$("#playlistPrevious").addEventListener("click",()=>playRelativeTrack(-1));
+$("#playlistNext").addEventListener("click",()=>playNextTrack());
+$("#playlistSeek").addEventListener("input",event=>{if(playlistAudio.duration)playlistAudio.currentTime=Number(event.target.value)/1000*playlistAudio.duration;});
+function syncVolumeUi(){const muted=playlistAudio.volume===0;$("#volumeButton").setAttribute("aria-label",muted?"Volume muted":"Volume");$("#volumeButton use").setAttribute("href",muted?"#i-volume-muted":"#i-volume");$("#playlistVolume").value=String(playlistAudio.volume);}
+$("#playlistVolume").addEventListener("input",event=>{playlistAudio.volume=Number(event.target.value);syncVolumeUi();});
+$("#volumeButton").addEventListener("click",()=>{const control=$(".volume-control");const open=control.classList.toggle("open");$("#volumeButton").setAttribute("aria-expanded",String(open));});
+document.addEventListener("click",event=>{const control=$(".volume-control");if(!control.contains(event.target)){control.classList.remove("open");$("#volumeButton").setAttribute("aria-expanded","false");}});
+function playRelativeTrack(direction){if(!playlistTracks.length)return;const index=playlistTracks.findIndex(track=>track.id===currentTrackId);const next=(index+direction+playlistTracks.length)%playlistTracks.length;playPlaylistTrack(playlistTracks[next].id);}
+function playNextTrack(){if(playlistTracks.length>1)playRelativeTrack(1);else{playlistAudio.currentTime=0;playlistAudio.pause();}}
+loadPlaylist();
+
 // Account UI: submits to an expected route but does not pretend signup works without a backend.
 const signupModal = $("#signupModal");
 $("#openSignup").addEventListener("click", () => signupModal.showModal());
@@ -164,7 +326,11 @@ function renderPrediction(result) {
   const pretty = sound.replaceAll("_", " ").replace(/\b\w/g, char => char.toUpperCase());
   $("#alertSoundName").textContent = pretty;
   $("#alertConfidence").textContent = settings.showConfidence === false ? "Sound matched" : `${Math.round(pct)}% confidence`;
-  if (settings.pauseMusic !== false) $("#alertModal").showModal();
+  if (settings.pauseMusic !== false) {
+    playlistPausedForAlert = !playlistAudio.paused;
+    if (playlistPausedForAlert) playlistAudio.pause();
+    $("#alertModal").showModal();
+  }
   else showToast(`${pretty} detected · ${Math.round(pct)}%`);
 }
 async function startListening() {
@@ -206,7 +372,13 @@ async function stopListening() {
   $("#listenStatus").classList.remove("active"); $("#listenStatus").innerHTML = '<span class="status-dot"></span><span>Listening is off · microphone is not active</span>';
 }
 $("#listenToggle").addEventListener("click", () => listening ? stopListening() : startListening());
-$("#dismissAlert").addEventListener("click", () => $("#alertModal").close());
+$("#dismissAlert").addEventListener("click", async () => {
+  $("#alertModal").close();
+  if (playlistPausedForAlert && settings.resumeMusic !== false) {
+    try { await playlistAudio.play(); } catch { showToast("Press Play to resume your music."); }
+  }
+  playlistPausedForAlert = false;
+});
 
 // Microphone selector for Settings.
 async function loadMicrophones() {

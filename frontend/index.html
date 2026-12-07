@@ -21,6 +21,8 @@
     <symbol id="i-cap" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5zM6 11v5c4 3 8 3 12 0v-5M22 9v7"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-volume-muted" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM16 9l5 6m0-6-5 6"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></symbol>
@@ -64,14 +66,19 @@
           </div>
           <div class="provider-grid" id="providerGrid">
             <article class="provider-option">
-              <div class="provider-brand spotify-brand" aria-label="Spotify"><svg class="service-logo" viewBox="0 0 40 40" role="img" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#1ED760"/><path d="M9 15c7-2.1 16.1-1.3 22 2" fill="none" stroke="#101b13" stroke-width="2.6" stroke-linecap="round"/><path d="M10.5 20c6.1-1.6 13.7-.8 19.3 2" fill="none" stroke="#101b13" stroke-width="2.4" stroke-linecap="round"/><path d="M12 25c5.2-1.2 10.8-.5 15.8 1.8" fill="none" stroke="#101b13" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+              <div class="provider-brand spotify-brand"><span class="spotify-glyph">≋</span></div>
               <div class="provider-copy"><h3>Spotify</h3><p>Connect your Spotify account.</p></div>
               <button class="button spotify-button provider-connect" data-provider="spotify">Sign in</button>
             </article>
             <article class="provider-option">
-              <div class="provider-brand apple-brand" aria-label="Apple Music"><svg class="service-logo" viewBox="0 0 40 40" role="img" aria-hidden="true"><defs><linearGradient id="appleMusicGradient" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fa315d"/><stop offset=".52" stop-color="#c43dcc"/><stop offset="1" stop-color="#7058ed"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="10" fill="url(#appleMusicGradient)"/><path d="M25.7 9.4v17.2a4.3 4.3 0 1 1-2.3-3.8V14l-8.2 1.8v13a4.3 4.3 0 1 1-2.3-3.8V13.8c0-.6.4-1 1-1.2l10.4-2.3c.8-.2 1.4.3 1.4 1.1Z" fill="#fff"/></svg></div>
+              <div class="provider-brand apple-brand"><span class="apple-glyph">♪</span></div>
               <div class="provider-copy"><h3>Apple Music</h3><p>Connect your Apple Music account.</p></div>
               <button class="button apple-button provider-connect" data-provider="apple">Sign in</button>
+            </article>
+            <article class="provider-option">
+              <div class="provider-brand upload-brand"><svg class="icon"><use href="#i-play" /></svg></div>
+              <div class="provider-copy"><h3>Uploading your music</h3><p>Add MP3 files to your HeadsUp playlist.</p></div>
+              <button class="button upload-button" type="button" data-go="playlist">Upload</button>
             </article>
           </div>
           <div class="provider-note"><svg class="icon"><use href="#i-check" /></svg><span>Your music stays with your chosen service. HeadsUp doesn’t upload or store tracks.</span></div>
@@ -84,11 +91,9 @@
         <section class="card confidence-card">
           <div class="card-heading"><div><h2>Live sound confidence</h2><p>Most recent model prediction</p></div><span class="live-label"><i></i> Live</span></div>
           <div class="confidence-list" id="confidenceList">
-            <div class="confidence-row" data-sound="clock_alarm"><div class="confidence-label"><span>Alarm</span><b>—</b></div><div class="bar-track"><span class="bar-fill alarm-fill" style="width:0%"></span></div></div>
-            <div class="confidence-row" data-sound="door_wood_knock"><div class="confidence-label"><span>Knock</span><b>—</b></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
+            <div class="confidence-row" data-sound="alarm"><div class="confidence-label"><span>Alarm</span><b>—</b></div><div class="bar-track"><span class="bar-fill alarm-fill" style="width:0%"></span></div></div>
+            <div class="confidence-row" data-sound="knock"><div class="confidence-label"><span>Knock</span><b>—</b></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
             <div class="confidence-row" data-sound="car_horn"><div class="confidence-label"><span>Car horn</span><b>—</b></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
-            <div class="confidence-row" data-sound="doorbell"><div class="confidence-label"><span>Doorbell</span><b>—</b></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
-            <div class="confidence-row" data-sound="siren"><div class="confidence-label"><span>Siren</span><b>—</b></div><div class="bar-track"><span class="bar-fill" style="width:0%"></span></div></div>
             <div class="confidence-row" data-sound="background"><div class="confidence-label"><span>Background</span><b>—</b></div><div class="bar-track"><span class="bar-fill background-fill" style="width:0%"></span></div></div>
           </div>
           <p class="confidence-footnote"><span class="info-dot">i</span> Music pauses when an enabled sound is detected.</p>
@@ -101,11 +106,11 @@
       <section class="card sound-section">
         <div class="section-title-row"><h2>Built-in sounds</h2><span>Fine-tune how easily a sound is detected</span></div>
         <div class="sound-list" id="builtinSounds">
-          <article class="sound-item" data-id="clock_alarm"><div class="sound-icon"><svg class="icon"><use href="#i-bell" /></svg></div><div class="sound-details"><strong>Alarm</strong><small>Detects alarm clocks and beeping alarms.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="clock_alarm" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="78" data-threshold="clock_alarm" aria-label="Alarm sensitivity"><span>High</span></div></article>
-          <article class="sound-item" data-id="door_wood_knock"><div class="sound-icon"><svg class="icon"><use href="#i-knock" /></svg></div><div class="sound-details"><strong>Knock</strong><small>Detects knocking on a door.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="door_wood_knock" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="52" data-threshold="door_wood_knock" aria-label="Knock sensitivity"><span>High</span></div></article>
-          <article class="sound-item" data-id="car_horn"><div class="sound-icon"><svg class="icon"><use href="#i-car" /></svg></div><div class="sound-details"><strong>Car horn</strong><small>Detects car horns.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="car_horn" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="88" data-threshold="car_horn" aria-label="Car horn sensitivity"><span>High</span></div></article>
-          <article class="sound-item" data-id="doorbell"><div class="sound-icon"><svg class="icon"><use href="#i-bell" /></svg></div><div class="sound-details"><strong>Doorbell</strong><small>Detects a doorbell ringing.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="doorbell" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="58" data-threshold="doorbell" aria-label="Doorbell sensitivity"><span>High</span></div></article>
-          <article class="sound-item" data-id="siren"><div class="sound-icon"><svg class="icon"><use href="#i-bell" /></svg></div><div class="sound-details"><strong>Siren</strong><small>Detects sirens (police, ambulance, fire truck).</small></div><label class="switch"><input type="checkbox" data-sound-toggle="siren" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="82" data-threshold="siren" aria-label="Siren sensitivity"><span>High</span></div></article>
+          <article class="sound-item" data-id="alarm"><div class="sound-icon"><svg class="icon"><use href="#i-bell" /></svg></div><div class="sound-details"><strong>Alarm</strong><small>Detects alarm sounds (e.g., fire, smoke, or household alarms).</small></div><label class="switch"><input type="checkbox" data-sound-toggle="alarm" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="78" data-threshold="alarm" aria-label="Alarm sensitivity"><span>High</span></div></article>
+          <article class="sound-item" data-id="knock"><div class="sound-icon"><svg class="icon"><use href="#i-knock" /></svg></div><div class="sound-details"><strong>Knock</strong><small>Detects knocking on a door or surface.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="knock" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="52" data-threshold="knock" aria-label="Knock sensitivity"><span>High</span></div></article>
+          <article class="sound-item" data-id="car_horn"><div class="sound-icon"><svg class="icon"><use href="#i-car" /></svg></div><div class="sound-details"><strong>Car horn</strong><small>Detects car horns and other vehicle warning sounds.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="car_horn" checked><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="88" data-threshold="car_horn" aria-label="Car horn sensitivity"><span>High</span></div></article>
+          <article class="sound-item" data-id="dog_bark"><div class="sound-icon"><svg class="icon"><use href="#i-dog" /></svg></div><div class="sound-details"><strong>Dog bark</strong><small>Detects dog barking sounds.</small></div><label class="switch"><input type="checkbox" data-sound-toggle="dog_bark"><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="58" data-threshold="dog_bark" aria-label="Dog bark sensitivity"><span>High</span></div></article>
+          <article class="sound-item" data-id="glass_breaking"><div class="sound-icon"><svg class="icon"><use href="#i-glass" /></svg></div><div class="sound-details"><strong>Glass breaking</strong><small>Detects breaking glass (e.g., window or bottle).</small></div><label class="switch"><input type="checkbox" data-sound-toggle="glass_breaking"><span></span></label><div class="sensitivity"><span>Low</span><input type="range" min="20" max="95" value="82" data-threshold="glass_breaking" aria-label="Glass breaking sensitivity"><span>High</span></div></article>
           <article class="sound-item reference-row"><div class="sound-icon"><svg class="icon"><use href="#i-headphones" /></svg></div><div class="sound-details"><strong>Background sounds</strong><small>Monitors background audio to provide detection context.</small></div><span class="reference-pill"><svg class="icon"><use href="#i-check" /></svg> Active reference</span></article>
         </div>
       </section>
@@ -148,13 +153,47 @@
         <aside class="record-tip"><div class="tip-icon"><svg class="icon"><use href="#i-mic" /></svg></div><strong>Microphone ready</strong><p>Record in a quiet place and include a little natural variation.</p><small>HeadsUp sends these examples to your backend to create the custom sound.</small></aside>
       </section>
     </section>
+
+    <section class="page" id="page-playlist" data-page="playlist">
+      <div class="page-heading"><h1>Your playlist</h1><p>Upload MP3 files and play them in HeadsUp.</p></div>
+      <section class="card playlist-card">
+        <div class="playlist-upload">
+          <div><h2>Add music</h2><p>Your tracks are saved in this browser on this device.</p></div>
+          <label class="button button-primary" for="playlistUpload"><svg class="icon"><use href="#i-plus" /></svg> Upload MP3 files</label>
+          <input id="playlistUpload" class="visually-hidden" type="file" accept="audio/mpeg,.mp3" multiple>
+        </div>
+        <p class="playlist-storage-note" id="playlistStorageNote">Select one or more .mp3 files to add them to your playlist.</p>
+        <div class="playlist-tracks" id="playlistTracks" aria-live="polite"><p class="empty-inline">No tracks yet. Upload an MP3 to get started.</p></div>
+      </section>
+    </section>
   </main>
+
+  <section class="music-player-dock" aria-label="Music player">
+    <div class="dock-track">
+      <div class="dock-cover" id="dockCover">♫</div>
+      <div class="dock-track-copy"><strong id="playlistNowTitle">Nothing playing</strong><span id="playlistNowArtist">Choose a track from your playlist</span></div>
+    </div>
+    <div class="dock-center">
+      <div class="dock-timeline"><input id="playlistSeek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><div class="dock-time"><span id="playlistElapsed">0:00</span><span id="playlistDuration">0:00</span></div></div>
+      <div class="dock-controls">
+        <button id="playlistPrevious" type="button" aria-label="Previous track">|◀</button>
+        <button id="playlistPlayPause" class="dock-play" type="button" aria-label="Play"><svg class="icon"><use href="#i-play" /></svg></button>
+        <button id="playlistNext" type="button" aria-label="Next track">▶|</button>
+      </div>
+    </div>
+    <div class="volume-control">
+      <button id="volumeButton" type="button" aria-label="Volume" aria-expanded="false"><svg class="icon"><use href="#i-volume" /></svg></button>
+      <div class="volume-popover"><label for="playlistVolume">Volume</label><input id="playlistVolume" type="range" min="0" max="1" step="0.01" value="0.75" aria-label="Volume"></div>
+    </div>
+    <audio id="playlistAudio" preload="metadata"></audio>
+  </section>
 
   <nav class="bottom-nav" aria-label="Main navigation">
     <button class="nav-item active" data-nav="listening"><svg class="icon"><use href="#i-mic" /></svg><span>Listening</span></button>
     <button class="nav-item" data-nav="sounds"><svg class="icon"><use href="#i-wave" /></svg><span>Sounds</span></button>
     <button class="nav-item" data-nav="settings"><svg class="icon"><use href="#i-settings" /></svg><span>Settings</span></button>
     <button class="nav-item" data-nav="teach"><svg class="icon"><use href="#i-cap" /></svg><span>Teach a sound</span></button>
+    <button class="nav-item" data-nav="playlist"><svg class="icon"><use href="#i-play" /></svg><span>Playlist</span></button>
   </nav>
 
   <dialog class="modal" id="providerModal">
