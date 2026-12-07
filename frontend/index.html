@@ -75,6 +75,11 @@
             </article>
           </div>
           <div class="provider-note"><svg class="icon"><use href="#i-check" /></svg><span>Your music stays with your chosen service. HeadsUp doesn’t upload or store tracks.</span></div>
+          <div class="connected-player demo-player" id="demoPlayer">
+            <div class="player-placeholder"><div class="album-tile">♫</div><div class="player-track"><strong id="demoTrackName">HeadsUp demo track</strong><span id="demoTrackStatus">Press play, then start listening.</span></div><button class="round-play" id="demoPlayToggle" aria-label="Play music"><svg class="icon"><use id="demoPlayIcon" href="#i-play" /></svg></button></div>
+            <label class="text-button demo-file-label">Use a song from this computer<input type="file" id="demoFile" accept="audio/*" hidden></label>
+            <audio id="demoAudio" src="assets/demo-track.wav" loop preload="auto"></audio>
+          </div>
           <div class="connected-player hidden" id="connectedPlayer">
             <div class="connected-title"><span class="connected-check"><svg class="icon"><use href="#i-check" /></svg></span><div><strong id="connectedProviderName">Spotify connected</strong><small>Music service connected</small></div><button class="text-button" id="disconnectMusic">Disconnect</button></div>
             <div class="player-placeholder"><div class="album-tile">♫</div><div class="player-track"><strong id="activeTrackTitle">Choose a playlist in your music service</strong><span>Playback controls will appear when the service is configured.</span></div><button class="round-play" disabled aria-label="Play music"><svg class="icon"><use href="#i-play" /></svg></button></div>
@@ -119,7 +124,7 @@
       <div class="page-heading"><h1>Settings</h1><p>Adjust how HeadsUp works for you.</p></div>
       <div class="settings-grid">
         <section class="card settings-card"><h2>Alert behavior</h2><p class="card-subtitle">Make every interruption work for you.</p>
-          <div class="setting-row"><div class="setting-icon"><svg class="icon"><use href="#i-wave" /></svg></div><div class="setting-copy"><strong>Pause HeadsUp music when a sound is detected</strong><small>Lowers or pauses music so you can hear the alert clearly.</small></div><label class="switch"><input type="checkbox" data-setting="pauseMusic" checked><span></span></label></div>
+          <div class="setting-row"><div class="setting-icon"><svg class="icon"><use href="#i-wave" /></svg></div><div class="setting-copy"><strong>Pause music when a sound is detected</strong><small>On: music pauses and a pop-up appears. Off: you only get a notification and the music keeps playing.</small></div><label class="switch"><input type="checkbox" data-setting="pauseMusic" checked><span></span></label></div>
           <div class="setting-row"><div class="setting-icon"><svg class="icon"><use href="#i-play" /></svg></div><div class="setting-copy"><strong>Resume music when I dismiss an alert</strong><small>Restarts music after you dismiss the alert.</small></div><label class="switch"><input type="checkbox" data-setting="resumeMusic" checked><span></span></label></div>
           <div class="setting-row"><div class="setting-icon"><svg class="icon"><use href="#i-wave" /></svg></div><div class="setting-copy"><strong>Show confidence in alerts</strong><small>Display how sure HeadsUp is about a detection.</small></div><label class="switch"><input type="checkbox" data-setting="showConfidence" checked><span></span></label></div>
           <div class="setting-row"><div class="setting-icon"><svg class="icon"><use href="#i-bell" /></svg></div><div class="setting-copy"><strong>Play an alert tone</strong><small>Play a short chime when a sound is detected.</small></div><label class="switch"><input type="checkbox" data-setting="alertTone"><span></span></label></div>
@@ -183,6 +188,7 @@
     <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Close">×</button></form>
     <div class="alert-symbol"><svg class="icon"><use href="#i-bell" /></svg></div>
     <p class="eyebrow">HeadsUp detected</p><h2 id="alertSoundName">Alarm</h2><div class="alert-confidence" id="alertConfidence">94% confidence</div><p class="alert-copy">A sound you enabled may need your attention.</p>
+    <button class="button button-primary modal-action hidden" id="resumeAfterAlert"><svg class="icon"><use href="#i-play" /></svg> Resume music</button>
     <button class="button button-primary modal-action" id="dismissAlert">Got it</button>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
